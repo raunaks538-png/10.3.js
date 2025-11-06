@@ -1,0 +1,18 @@
+@Service
+public class MediaService {
+  private final S3Presigner presigner;
+  private final String bucket;
+
+  public MediaService(S3Presigner presigner, @Value("${aws.s3.bucket-name}") String bucket) {
+    this.presigner = presigner; this.bucket = bucket;
+  }
+
+  public PresignResponse generatePresignedUrl(String filename, String contentType) {
+    PutObjectRequest por = PutObjectRequest.builder().bucket(bucket).key(filename).contentType(contentType).build();
+    PresignPutObjectRequest presignReq = PresignPutObjectRequest.builder()
+      .signatureDuration(Duration.ofMinutes(10))
+      .putObjectRequest(por).build();
+    PresignedPutObjectRequest presigned = presigner.presignPutObject(presignReq);
+    return new PresignResponse(presigned.url().toString(), filename);
+  }
+}
